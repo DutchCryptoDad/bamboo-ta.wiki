@@ -125,3 +125,66 @@ git push origin "refs/tags/v$version"
 ```
 
 For a fix after publication, increment the revision and repeat the workflow. Run the release gate even for packaging- or documentation-only changes so stale test expectations surface before upload. PyPI publishing guide (documentation/publishing_to_pypi.md)
+
+## Uploading to Pypi
+
+### Preparations
+
+Twine reads ~/.pypirc automatically. Create it in the home directory of the user who runs prepare-pypi-release.sh, on the machine where you upload.
+
+```
+(umask 077; touch ~/.pypirc)
+chmod 600 ~/.pypirc
+nano ~/.pypirc
+```
+
+Add these sections. If the file already has a [pypi] or [testpypi] section, update that section in place.
+
+```
+[pypi]
+username = __token__
+password = pypi-REPLACE_WITH_YOUR_PRODUCTION_TOKEN
+
+[testpypi]
+username = __token__
+password = pypi-REPLACE_WITH_YOUR_TESTPYPI_TOKEN
+```
+
+Replace each placeholder with the full token, including its pypi- prefix. The file stores the tokens in plaintext, so keep it in your home directory with permissions set to 600. Use only the placeholders in your wiki. PyPA .pypirc documentation (https://packaging.python.org/en/latest/specifications/pypirc/)
+
+Your existing script already works with this setup. ./prepare-pypi-release.sh --testpypi uses the [testpypi] token, and the production upload command it prints uses the [pypi] token. No script changes are needed.
+
+Once ./prepare-pypi-release.sh prints Verified upload file, use that exact .tar.gz for both uploads. You don’t need to rebuild it between TestPyPI and PyPI.
+
+### 1. Upload to TestPyPI
+
+Replace the example path with the one your script printed:
+
+```
+archive="/tmp/bamboo-ta-pypi.XXXXXX/dist/bamboo_ta-202611.tar.gz"
+release_dir="$(dirname "$(dirname "$archive")")"
+
+"$release_dir/venv/bin/python" -m twine upload \
+--repository testpypi --username __token__ "$archive"
+```
+
+When Twine asks for the password, paste your TestPyPI API token, including the pypi- prefix. If you already ran ./prepare-pypi-release.sh --testpypi successfully, it handled this upload and the download/install test for you. Skip straight to production.
+
+If you uploaded manually, follow the download and install check in the publishing guide (documentation/publishing_to_pypi.md) before publishing to production.
+
+### 2. Upload to production PyPI
+
+```
+"$release_dir/venv/bin/python" -m twine upload \
+--repository pypi --username __token__ "$archive"
+```
+
+This time, paste your production PyPI API token for bamboo-ta. Then verify the public release from a fresh virtual environment:
+
+```
+python -m pip install "bamboo-ta==202611"
+python -c 'import bamboo_ta; print(bamboo_ta.__version__)'
+bta-test-indicators relative_strength_index 1d
+```
+
+Once the installed version is 202611 and the smoke test passes, tag the commit used for the build.
