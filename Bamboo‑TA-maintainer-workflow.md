@@ -98,6 +98,11 @@ TestPyPI uses a separate account and API token. The script runs the full release
 ## 5. Publish, verify, and tag
 
 1. Run the Twine command printed by the script. Use a production PyPI API token scoped to bamboo-ta. Upload the exact archive that passed verification.
+
+```
+/tmp/bamboo-ta-pypi.FsMXiE/venv/bin/python -m twine upload --repository pypi --username __token__ /tmp/bamboo-ta-pypi.FsMXiE/dist/bamboo_ta-202611.tar.gz
+```
+
 2. Install the published version in a fresh environment outside the checkout. Set version to the release you just uploaded.
 
 ```
@@ -205,3 +210,20 @@ Install from production PyPI in a fresh environment outside the checkout:
 ```
 
 If it prints 202611 and the indicator check passes, tag the exact commit used to build the upload as v202611. For the next release, run --testpypi first if you want a staging check, then use the production upload command it prints for the same archive.
+
+### Running from a Macbook
+
+You can run ./prepare-pypi-release.sh on your MacBook from a Bamboo‑TA checkout with Python 3.10–3.14 available as python3. The script uses Bash and builds a pure-Python source archive, so this workflow doesn’t require the macOS wheel builder or Rosetta. 
+
+If you’ve already built and verified the archive on Linux, you can copy just the .tar.gz to your Mac and upload that exact file. The printed command points to the Linux machine’s temporary Python environment, so use a local one instead:
+
+````
+python3 -m venv ~/.venvs/bamboo-publish
+~/.venvs/bamboo-publish/bin/python -m pip install twine
+
+archive="$HOME/Downloads/bamboo_ta-202611.tar.gz"
+~/.venvs/bamboo-publish/bin/python -m twine upload --repository testpypi "$archive"
+```
+`
+Twine will read the tokens from ~/.pypirc on the Mac. For a future production release, use the same command with --repository pypi. Since 202611 is
+already on production PyPI, skip that upload for this version.
