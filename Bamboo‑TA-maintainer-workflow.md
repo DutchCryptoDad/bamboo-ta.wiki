@@ -188,3 +188,20 @@ bta-test-indicators relative_strength_index 1d
 ```
 
 Once the installed version is 202611 and the smoke test passes, tag the commit used for the build.
+
+### 3. Testing in a tem directory
+
+Install from production PyPI in a fresh environment outside the checkout:
+
+```
+  verify_dir=$(mktemp -d)
+  (
+    cd "$verify_dir" &&
+    python3 -m venv .venv &&
+    .venv/bin/python -m pip install --index-url https://pypi.org/simple/ "bamboo-ta==202611" &&
+    .venv/bin/python -c 'import bamboo_ta; print(bamboo_ta.__version__)' &&
+    .venv/bin/bta-test-indicators relative_strength_index 1d
+  )
+```
+
+If it prints 202611 and the indicator check passes, tag the exact commit used to build the upload as v202611. For the next release, run --testpypi first if you want a staging check, then use the production upload command it prints for the same archive.
